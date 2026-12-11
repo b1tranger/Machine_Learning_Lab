@@ -1,0 +1,238 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue
+}
+
+\begin{document}
+
+\title{Leakage-Safe Hourly $\text{PM}_{2.5}$ Concentration Forecasting Using Temporal Feature Engineering and Ensemble Regressors\\
+{\footnotesize \textnormal{\\CSE0611432: Machine Learning Lab --- Autumn 2026\\
+Instructors: Mrinmoy Biswas Akash (Lecturer \& Course Coordinator) and Mahabubur Rahman (Lecturer)}}
+}
+
+\author{
+\IEEEauthorblockN{Gaus Saraf Murady}
+\IEEEauthorblockA{\textit{Department of CSE}\\
+\textit{University of Information Technology}\\
+\textit{and Sciences (UITS)}\\
+Batch: 55, ID: 0432410005101088}
+\and
+\IEEEauthorblockN{Lima Akter}
+\IEEEauthorblockA{\textit{Department of CSE}\\
+\textit{University of Information Technology}\\
+\textit{and Sciences (UITS)}\\
+Batch: 55, ID: 0432410005101063}
+\and
+\IEEEauthorblockN{Fahima Akter}
+\IEEEauthorblockA{\textit{Department of CSE}\\
+\textit{University of Information Technology}\\
+\textit{and Sciences (UITS)}\\
+Batch: 55, ID: 0432410005101093}
+
+}
+
+\maketitle
+
+\begin{abstract}
+Accurate short-term forecasting of fine particulate matter ($\text{PM}_{2.5}$) is critical for urban air-quality management and public health early-warning systems. However, many empirical air-pollution regression studies inadvertently introduce temporal data leakage by applying random train-test splits or fitting imputation, scaling, and feature selection parameters across the full time series prior to splitting. In this study, we design and evaluate a strictly leakage-safe machine learning pipeline for hourly $\text{PM}_{2.5}$ concentration forecasting using the Beijing Multi-Site Air-Quality Dataset (Aotizhongxin monitoring station, 2013--2017). Following chronological sorting and removal of missing targets, we engineer cyclical calendar encodings and strictly past-shifted lag and rolling features, yielding 34,115 valid hourly records. Using a chronological 80/20 train-test split (27,292 training samples; 6,823 test samples), we fit median imputation, standard scaling, one-hot wind-direction encoding, and three feature-selection methods (\textit{F}-Regression, Random Forest importance, and Recursive Feature Elimination with Ridge) exclusively on the training partition. We systematically benchmark 18 model configurations spanning linear baselines, Random Forest, Gradient Boosting, a time-series cross-validated Tuned Random Forest, and a hybrid Random Forest + Gradient Boosting ensemble. Experimental results show that non-linear tree ensembles substantially outperform linear models, with the Tuned Random Forest trained on the top 15 Random Forest-selected features achieving the lowest test Root Mean Squared Error ($\text{RMSE} = 10.9921~\mu\text{g/m}^3$), $\text{MAE} = 6.0426~\mu\text{g/m}^3$, and $R^2 = 0.9830$.
+\end{abstract}
+
+\begin{IEEEkeywords}
+$\text{PM}_{2.5}$ forecasting, air quality prediction, time-series regression, data leakage prevention, feature selection, Random Forest, Gradient Boosting, ensemble learning.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Urban air pollution driven by fine particulate matter with an aerodynamic diameter of $2.5~\mu\text{m}$ or less ($\text{PM}_{2.5}$) poses severe respiratory and cardiovascular health risks while reducing atmospheric visibility. Reliable hourly $\text{PM}_{2.5}$ forecasting enables environmental agencies and citizens to anticipate hazardous haze episodes and take timely preventive action. Because atmospheric pollutant concentrations are governed by strong temporal persistence, diurnal human activity cycles, seasonal heating patterns, and non-linear meteorological dispersion (such as wind speed, wind direction, temperature, pressure, and dew point), supervised machine learning models offer strong predictive capability over purely parametric physical models.
+
+Despite high reported accuracies in the literature, time-series air-quality modeling frequently suffers from two methodological pitfalls:
+\begin{enumerate}
+    \item \textbf{Temporal and Preprocessing Leakage:} Randomly shuffling hourly observations or computing missing-value statistics, feature scaling parameters, and feature rankings on the combined dataset leaks future distributional information into training folds, inflating test metrics.
+    \item \textbf{Single-Metric Evaluation:} Relying solely on $R^2$ or Mean Absolute Error ($\text{MAE}$) can mask large prediction errors during extreme pollution spikes, whereas Root Mean Squared Error ($\text{RMSE}$) penalizes severe tail deviations that matter most for public health alerts.
+\end{enumerate}
+
+To address these challenges in the \textit{CSE0611432 Machine Learning Lab} project—conducted under the supervision of Mrinmoy Biswas Akash (Lecturer \& Course Coordinator) and Mahabubur Rahman (Lecturer) at the Department of Computer Science and Engineering, UITS—we build an end-to-end, reproducible $\text{PM}_{2.5}$ forecasting system on the Beijing Multi-Site Air-Quality Dataset. Our key contributions are:
+\begin{itemize}
+    \item A strictly leak-safe chronological workflow in which dataset partitioning occurs \textit{before} imputation, scaling, one-hot encoding, feature selection, and time-series cross-validation.
+    \item Domain-informed temporal feature engineering combining cyclical trigonometric time representations with strictly backward-shifted pollutant and weather lags.
+    \item A systematic 18-configuration benchmark comparing four base regressors across four feature subsets alongside a \texttt{TimeSeriesSplit} grid-searched Random Forest and a hybrid Random Forest + Gradient Boosting ensemble.
+    \item Detailed residual and metric trade-off analysis explaining model behavior during calm baseline hours versus rapid haze transitions.
+\end{itemize}
+
+\section{Dataset Description and Exploratory Inspection}
+We utilize the Aotizhongxin station subset (\texttt{PRSA\_Data\_Aotizhongxin\_20130301-20170228.csv}) from the Beijing Multi-Site Air-Quality Dataset, covering four years of hourly observations from March 1, 2013 to February 28, 2017. The raw file contains $35,064$ hourly records across $18$ columns.
+
+\subsection{Data Cleaning and Missing-Value Audit}
+During initial ingestion, string literals \texttt{"NA"} are explicitly parsed as missing values (\texttt{NaN}). The calendar columns (\texttt{year}, \texttt{month}, \texttt{day}, \texttt{hour}) are combined into a unified \texttt{datetime} timestamp, sorted in ascending chronological order, and deduplicated. Non-predictive row index (\texttt{No}) and single-site constant (\texttt{station}) columns are removed. Table~\ref{tab:missing} summarizes the missing value audit across the remaining variables prior to target filtering.
+
+\begin{table}[htbp]
+\caption{Missing Value Audit Across Raw Columns ($N = 35,064$)}
+\label{tab:missing}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l r r | l r r}
+\toprule
+\textbf{Feature} & \textbf{Miss.} & \textbf{\%} & \textbf{Feature} & \textbf{Miss.} & \textbf{\%} \\
+\midrule
+\texttt{PM2.5} (Target) & 925 & 2.64 & \texttt{TEMP} & 20 & 0.06 \\
+\texttt{PM10} & 718 & 2.05 & \texttt{PRES} & 20 & 0.06 \\
+\texttt{SO2} & 935 & 2.67 & \texttt{DEWP} & 20 & 0.06 \\
+\texttt{NO2} & 1,023 & 2.92 & \texttt{RAIN} & 20 & 0.06 \\
+\texttt{CO} & 1,776 & 5.07 & \texttt{wd} (Wind) & 81 & 0.23 \\
+\texttt{O3} & 1,719 & 4.90 & \texttt{WSPM} & 14 & 0.04 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Exploratory Data Analysis Findings}
+Exploratory inspection of observed $\text{PM}_{2.5}$ concentrations reveals three key structural properties:
+\begin{itemize}
+    \item \textbf{Right-Skewed Heavy Tail:} Most hourly readings cluster in low-to-moderate concentration bands, accompanied by a long right tail representing severe winter haze episodes exceeding $400$--$600~\mu\text{g/m}^3$.
+    \item \textbf{Strong Autocorrelation:} Hourly trajectories exhibit pronounced multi-hour persistence, punctuated by abrupt accumulation and wind-driven clearing events.
+    \item \textbf{Multivariate Associations:} $\text{PM}_{2.5}$ correlates strongly with co-emitted pollutants ($\text{PM}_{10}$, $\text{CO}$, $\text{NO}_2$, $\text{SO}_2$), inversely with wind speed (\texttt{WSPM}) and ozone (\texttt{O3}), and positively with dew point (\texttt{DEWP}).
+\end{itemize}
+
+\section{Methodology}
+
+\subsection{Temporal Feature Engineering}
+To ensure training and evaluation rely strictly on observed ground truth rather than imputed labels, the $925$ rows with missing $\text{PM}_{2.5}$ are removed first, leaving $34,139$ valid records. We then construct $14$ engineered temporal predictors:
+\begin{enumerate}
+    \item \textbf{Cyclical Calendar Encodings:} Raw integer hours ($0$--$23$) and months ($1$--$12$) introduce artificial discontinuities at midnight and year-end. We project both onto smooth trigonometric circles:
+    \begin{align}
+        \text{hour}_{\sin} &= \sin\!\left(\frac{2\pi \cdot \text{hour}}{24}\right), \\
+        \text{hour}_{\cos} &= \cos\!\left(\frac{2\pi \cdot \text{hour}}{24}\right), \\
+        \text{month}_{\sin} &= \sin\!\left(\frac{2\pi \cdot \text{month}}{12}\right), \\
+        \text{month}_{\cos} &= \cos\!\left(\frac{2\pi \cdot \text{month}}{12}\right).
+    \end{align}
+    \item \textbf{Past-Shifted Autoregressive and Weather Lags:} For horizons $\tau \in \{1, 3, 24\}$ hours, we compute backward-shifted lags $\text{PM}_{2.5}(t-\tau)$, $\text{TEMP}(t-\tau)$, and $\text{WSPM}(t-\tau)$ so only measurements recorded prior to hour $t$ inform the prediction.
+    \item \textbf{Rolling Trend Indicator:} A $6$-hour backward-shifted rolling mean of $\text{PM}_{2.5}$ captures short-term accumulation or dispersion momentum without touching hour $t$:
+    \begin{equation}
+        \overline{\text{PM}}_{2.5}^{(6\text{h})}(t) = \frac{1}{6}\sum_{j=1}^{6} \text{PM}_{2.5}(t-j).
+    \end{equation}
+\end{enumerate}
+Dropping the initial $24$ warm-up rows containing lag-induced \texttt{NaN} values produces a clean modeling matrix of $34,115$ hourly samples and $29$ raw predictor columns (plus \texttt{PM2.5} and \texttt{datetime}). Note that because missing target rows are filtered prior to shifting, occasional sensor outages can separate adjacent rows by more than one clock hour; this trade-off preserves real observed target values while keeping the pipeline fast and deterministic.
+
+\subsection{Chronological Partitioning and Leak-Safe Preprocessing}
+To simulate real-world deployment where future air quality is predicted from historical records, we partition the dataset chronologically at the $80\%$ mark without shuffling:
+\begin{itemize}
+    \item \textbf{Training Set:} First $27,292$ hours ($80\%$).
+    \item \textbf{Test Set:} Final $6,823$ hours ($20\%$).
+\end{itemize}
+All preprocessing transformations are encapsulated inside a \texttt{ColumnTransformer} fitted \textit{exclusively} on \texttt{X\_train\_raw} and subsequently applied to \texttt{X\_test\_raw}:
+\begin{itemize}
+    \item \textbf{Numeric Pipeline ($28$ columns):} Median imputation (\texttt{SimpleImputer(strategy="median")})—chosen for robustness against skewed pollution outliers—followed by zero-mean, unit-variance normalization (\texttt{StandardScaler()}).
+    \item \textbf{Categorical Pipeline (\texttt{wd}):} Most-frequent imputation followed by one-hot encoding (\texttt{OneHotEncoder(handle\_unknown="ignore")}) across the $16$ compass wind directions, avoiding arbitrary ordinal encoding.
+\end{itemize}
+This transformation yields $44$ processed numerical features.
+
+\subsection{Feature Selection Strategies}
+To test whether a compact subset of predictors matches or improves generalization over all $44$ features, we compare three distinct selection methods fitted strictly on \texttt{X\_train\_proc} with $k = 15$:
+\begin{enumerate}
+    \item \textbf{Univariate \textit{F}-Regression (\texttt{SelectKBest}):} Ranks features by linear correlation significance with $\text{PM}_{2.5}$ via univariate $F$-tests.
+    \item \textbf{Random Forest Feature Importance:} Fits a $60$-tree Random Forest regressor on the training split and selects the top $15$ features by Gini/variance reduction importance.
+    \item \textbf{Recursive Feature Elimination (\texttt{RFE-Ridge}):} Iteratively prunes features ($2$ per step) using $L_2$-regularized Ridge regression ($\alpha = 1.0$) coefficients until $15$ features remain.
+\end{enumerate}
+
+\subsection{Regression Models, Tuning, and Hybrid Ensembling}
+Across all four feature sets (\texttt{All Features} and the three top-$15$ subsets), we train four base regressors ($16$ baseline combinations):
+\begin{itemize}
+    \item \textbf{Linear Regression:} Ordinary least squares baseline.
+    \item \textbf{Ridge Regression ($\alpha = 10.0$):} $L_2$-penalized linear model mitigating collinearity among co-pollutants and lags.
+    \item \textbf{Random Forest Regressor:} Bagged ensemble of $80$ decision trees (\texttt{max\_depth=15}, \texttt{random\_state=42}).
+    \item \textbf{Gradient Boosting Regressor:} Sequential additive tree boosting (\texttt{random\_state=42}).
+\end{itemize}
+Next, using the top-$15$ Random Forest-selected features, we perform $3$-fold time-series cross-validation (\texttt{TimeSeriesSplit(n\_splits=3)}) with \texttt{GridSearchCV} optimizing negative $\text{RMSE}$ over \texttt{n\_estimators} $\in \{60, 100\}$, \texttt{max\_depth} $\in \{10, 18, \text{None}\}$, and \texttt{min\_samples\_split} $\in \{2, 5\}$. Finally, we construct a \textbf{Hybrid Ensemble} (\texttt{RF + GB Ensemble}) that averages predictions from the Tuned Random Forest and Gradient Boosting ($\hat{y}_{\text{ens}} = 0.5\,\hat{y}_{\text{RF}} + 0.5\,\hat{y}_{\text{GB}}$).
+
+\section{Evaluation Metrics and Mathematical Formulation}
+For $n$ test samples with observed concentrations $y_i$, predictions $\hat{y}_i$, residuals $e_i = y_i - \hat{y}_i$, and test sample mean $\bar{y} = \frac{1}{n}\sum_{i=1}^{n} y_i$, we evaluate every model using three complementary metrics:
+\begin{align}
+    \text{MAE} &= \frac{1}{n}\sum_{i=1}^{n} \left|y_i - \hat{y}_i\right|, \label{eq:mae} \\
+    \text{RMSE} &= \sqrt{\frac{1}{n}\sum_{i=1}^{n} \left(y_i - \hat{y}_i\right)^2}, \label{eq:rmse} \\
+    R^2 &= 1 - \frac{\sum_{i=1}^{n}\left(y_i - \hat{y}_i\right)^2}{\sum_{i=1}^{n}\left(y_i - \bar{y}\right)^2}. \label{eq:r2}
+\end{align}
+
+Reporting all three metrics together is essential in environmental forecasting. $\text{MAE}$ captures the typical average error magnitude in $\mu\text{g/m}^3$ with equal weight per hour, whereas $\text{RMSE}$ squares residuals prior to averaging, penalizing large deviations disproportionately ($\text{RMSE} \ge \text{MAE}$). Meanwhile, $R^2$ normalizes squared error by total test variance, enabling scale-free comparison against a naive mean predictor.
+
+\section{Experimental Results and Discussion}
+
+\subsection{Feature Importance Insights}
+Random Forest importance analysis on the training split confirms that short-term autoregressive memory dominates hourly $\text{PM}_{2.5}$ forecasting: \texttt{PM2.5\_lag\_1h} is by far the single strongest predictor, followed by \texttt{PM10}, \texttt{PM2.5\_roll\_mean\_6h}, \texttt{CO}, \texttt{NO2}, and longer-horizon lag and meteorological variables. This ranking aligns with atmospheric physics, where recent particulate concentration and co-emitted combustion tracers govern near-term persistence while wind and boundary-layer variables modulate dispersion.
+
+\subsection{Test-Set Benchmark Across All 18 Configurations}
+Cross-validated grid search on the top-$15$ Random Forest feature subset identified optimal hyperparameters \texttt{n\_estimators=100}, \texttt{max\_depth=None}, and \texttt{min\_samples\_split=2}. Table~\ref{tab:results} presents the complete test-set performance across all $18$ evaluated configurations sorted by ascending $\text{RMSE}$.
+
+\begin{table}[htbp]
+\caption{Test-Set Performance Comparison Across All 18 Model and Feature-Selection Configurations ($n_{\text{test}} = 6,823$, Sorted by RMSE)}
+\label{tab:results}
+\centering
+\scriptsize
+\begin{tabularx}{\columnwidth}{>{\raggedright\arraybackslash}X l r r r}
+\toprule
+\textbf{Feature Selection} & \textbf{Model} & \textbf{RMSE} & \textbf{MAE} & \textbf{$R^2$} \\
+\midrule
+RF Importance (Top 15) [Tuned] & Tuned Random Forest & \textbf{10.9921} & 6.0426 & \textbf{0.9830} \\
+All Features & Random Forest & 11.0169 & \textbf{5.9684} & 0.9829 \\
+RF Importance (Top 15) & Random Forest & 11.0999 & 6.0881 & 0.9827 \\
+F-Regression (Top 15) & Random Forest & 11.1103 & 6.0875 & 0.9827 \\
+RFE-Ridge (Top 15) & Random Forest & 11.1704 & 6.2032 & 0.9825 \\
+RF Importance (Top 15) [Hybrid] & RF + GB Ensemble & 11.3882 & 6.5987 & 0.9818 \\
+RFE-Ridge (Top 15) & Gradient Boosting & 12.4804 & 7.6567 & 0.9781 \\
+All Features & Gradient Boosting & 12.5359 & 7.5321 & 0.9779 \\
+RF Importance (Top 15) & Gradient Boosting & 12.5973 & 7.6364 & 0.9777 \\
+F-Regression (Top 15) & Gradient Boosting & 12.7931 & 7.7103 & 0.9770 \\
+All Features & Linear Regression & 14.6869 & 9.0032 & 0.9697 \\
+All Features & Ridge Regression & 14.6872 & 9.0064 & 0.9697 \\
+RF Importance (Top 15) & Linear Regression & 14.8229 & 9.0030 & 0.9691 \\
+RF Importance (Top 15) & Ridge Regression & 14.8238 & 9.0088 & 0.9691 \\
+RFE-Ridge (Top 15) & Linear Regression & 14.9117 & 9.2721 & 0.9687 \\
+RFE-Ridge (Top 15) & Ridge Regression & 14.9120 & 9.2769 & 0.9687 \\
+F-Regression (Top 15) & Linear Regression & 14.9824 & 9.1799 & 0.9685 \\
+F-Regression (Top 15) & Ridge Regression & 14.9838 & 9.1862 & 0.9684 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Key Comparative Findings}
+\begin{enumerate}
+    \item \textbf{Superiority of Non-Linear Tree Ensembles:} Every Random Forest configuration ($\text{RMSE} \approx 10.99$--$11.17~\mu\text{g/m}^3$, $R^2 \ge 0.9825$) substantially outperforms both Gradient Boosting ($\text{RMSE} \approx 12.48$--$12.79~\mu\text{g/m}^3$) and linear baselines ($\text{RMSE} \approx 14.69$--$14.98~\mu\text{g/m}^3$). Compared to Linear Regression on all features, the Tuned Random Forest reduces $\text{RMSE}$ by $25.16\%$ ($3.6948~\mu\text{g/m}^3$) and $\text{MAE}$ by $32.88\%$, confirming strong non-linear threshold interactions between meteorological dispersion and pollutant buildup.
+    \item \textbf{Dimensionality Reduction Efficiency:} Using only the top $15$ Random Forest-selected features ($34\%$ of the $44$ processed features) matches full-feature performance within $0.083~\mu\text{g/m}^3$ $\text{RMSE}$ before tuning and surpasses all full-feature models after hyperparameter tuning ($\text{RMSE} = 10.9921~\mu\text{g/m}^3$, $R^2 = 0.9830$), reducing inference complexity while eliminating noisy wind-direction dummies.
+    \item \textbf{Tuning vs. Hybrid Blending:} Allowing unpruned tree depth (\texttt{max\_depth=None}) with $100$ estimators via \texttt{TimeSeriesSplit} tuning improves $\text{RMSE}$ over the depth-capped ($15$) Random Forest ($10.9921$ vs.\ $11.0999~\mu\text{g/m}^3$), as deeper leaves better capture sharp haze peaks. By contrast, an equal-weighted 50/50 hybrid average with default Gradient Boosting yields $\text{RMSE} = 11.3882~\mu\text{g/m}^3$ because the higher error of default Gradient Boosting ($12.5973~\mu\text{g/m}^3$) dilutes the stronger Tuned Random Forest predictions.
+\end{enumerate}
+
+\subsection{Error and Residual Analysis}
+Diagnostic inspection of the Tuned Random Forest predictions across the unseen test window highlights an important domain trade-off:
+\begin{itemize}
+    \item \textbf{High Fidelity on Routine Regimes:} Across normal and moderately polluted hours, predicted trajectories closely track observed $\text{PM}_{2.5}$ fluctuations, reflected in the low $\text{MAE}$ of $6.0426~\mu\text{g/m}^3$ (and $5.9684~\mu\text{g/m}^3$ for full-feature Random Forest).
+    \item \textbf{Spike Sensitivity ($\text{RMSE}$ vs.\ $\text{MAE}$ Gap):} The test $\text{RMSE}$ ($10.9921~\mu\text{g/m}^3$) is roughly $1.82\times$ larger than $\text{MAE}$ ($6.0426~\mu\text{g/m}^3$), and the residual scatter plot ($e_i = y_i - \hat{y}_i$) widens at higher predicted concentrations. Because decision trees average leaf targets and rely on lagged inputs, sudden external emission surges or rapid cold-front clearing events produce brief single-hour lags and under-predictions at extreme peaks. In operational air-quality alerting, minimizing this tail $\text{RMSE}$ is critical so severe health advisories are not delayed.
+\end{itemize}
+
+\section{Conclusion and Future Work}
+This work presented a strictly leakage-safe machine learning pipeline for hourly $\text{PM}_{2.5}$ concentration forecasting at Beijing's Aotizhongxin monitoring station. By enforcing chronological train-test splitting prior to imputation, scaling, encoding, feature selection, and time-series cross-validation, we prevented optimistic leakage and benchmarked $18$ regression configurations. The Tuned Random Forest trained on the top $15$ Random Forest-importance features achieved the best overall generalization ($\text{RMSE} = 10.9921~\mu\text{g/m}^3$, $\text{MAE} = 6.0426~\mu\text{g/m}^3$, $R^2 = 0.9830$), outperforming linear models by over $25\%$ in $\text{RMSE}$ while using roughly one-third of the processed features.
+
+Future improvements can extend this baseline in three directions: (1) incorporating spatial cross-station lag features from neighboring Beijing monitoring sites to capture upwind pollutant transport ahead of local arrivals, (2) reindexing to a strict uniform hourly grid with explicit missingness indicator flags before lagging, and (3) exploring tuned gradient-boosted frameworks (e.g., LightGBM/XGBoost) and weighted stacking ensembles to further reduce tail $\text{RMSE}$ during extreme haze spikes.
+
+\begin{thebibliography}{00}
+\bibitem{b1} S. Zhang, B. Guo, A. Dong, J. He, Z. Xu, and S. X. Chen, ``Cautionary tales on air-quality improvement in Beijing,'' \textit{Proceedings of the Royal Society A: Mathematical, Physical and Engineering Sciences}, vol. 473, no. 2205, p. 20170457, 2017.
+\bibitem{b2} L. Breiman, ``Random forests,'' \textit{Machine Learning}, vol. 45, no. 1, pp. 5--32, 2001.
+\bibitem{b3} J. H. Friedman, ``Greedy function approximation: A gradient boosting machine,'' \textit{Annals of Statistics}, vol. 29, no. 5, pp. 1189--1232, 2001.
+\bibitem{b4} F. Pedregosa \textit{et al.}, ``Scikit-learn: Machine learning in Python,'' \textit{Journal of Machine Learning Research}, vol. 12, pp. 2825--2830, 2011.
+\bibitem{b5} C. Bergmeir and J. M. Ben\'itez, ``On the use of cross-validation for time series predictor evaluation,'' \textit{Information Sciences}, vol. 191, pp. 192--213, 2012.
+\end{thebibliography}
+
+\end{document}

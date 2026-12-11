@@ -1,0 +1,5 @@
+#notebookReferences
+https://www.kaggle.com/code/mrcuriosity654/air-prediction
+https://www.kaggle.com/code/kevinvallemorales/proyecto-dm-ml-anal-tica-prescriptiva
+
+

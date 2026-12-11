@@ -1,0 +1,4 @@
+- With enough data, segmentation is easy
+- When I did it, 1 billion model was more than I could ask for. But now, we may even seek out 1 trillion models.
+- There should be improved models for SAM on HuggingFace.
+- The issue I faced wasn't clouds blocking the terrain, but compute power and less data
