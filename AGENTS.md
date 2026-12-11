@@ -11,35 +11,35 @@ All documentation and interaction archives must be organized under the `doc/` di
 ```text
 doc/
 ├── notes/
-│   └── <topic_summary_folder>/
+│   └── <N>. <Session Title>/
 │       ├── ... (detailed study notes)
 │       └── ...
 └── prompts/
-    └── <topic_summary_folder>/
-        ├── ... (full conversation archives with thinking)
-        └── ...
+    └── <N>. <Session Title>/
+        ├── conversation.md            # Full authentic chat archive rendered from transcript_full.jsonl
+        └── transcript_full.jsonl      # Exact unmodified runtime transcript log
 ```
 
 - **`doc/notes/`**: Houses educational study notes, comprehensive breakdowns, code explanations, and reference materials derived from conversations.
-- **`doc/prompts/`**: Houses verbatim/complete conversation logs, prompts, agent responses, and full thinking/reasoning traces.
+- **`doc/prompts/`**: Houses serial session folders containing the exact verbatim transcript log (`transcript_full.jsonl`) and its full authentic chat archive Markdown rendering (`conversation.md`).
 
 ---
 
 ## 2. Folder Naming & Management Rules
 
-### A. Dedicated Conversation Folders
-- For every distinct conversation or topic, maintain matching folder names under both `doc/notes/` and `doc/prompts/`:
-  - `doc/notes/<topic_summary_folder>/`
-  - `doc/prompts/<topic_summary_folder>/`
+### A. Serial Session Folders (`<N>. <Session Title>/`)
+- For every distinct conversation session, create a dedicated folder with an incrementing major integer prefix under `doc/prompts/` (and a matching folder under `doc/notes/` when study notes are produced):
+  - `doc/prompts/<N>. <Session Title>/` (e.g., `doc/prompts/4. Decision Trees and Random Forests/`)
+  - `doc/notes/<N>. <Session Title>/`
+- **Determining `<N>`**: Inspect `doc/prompts/` across existing `<N>. .../` folders and legacy `0N_...` folders to find the highest existing major integer prefix, and assign `N = N_max + 1` for a new conversation.
 
-### B. Dynamic Renaming Based on Content Summary
-- Name the folder descriptively to reflect a concise summary of the core concepts, topics, or files discussed (e.g., `01_linear_regression_gradient_descent`, `02_neural_network_backpropagation`).
-- As the conversation evolves and expands to new sub-topics or broader concepts, update/rename the folder name so it continues to accurately reflect the overall summary of the content contained within.
+### B. Descriptive Session Titles
+- Pair the serial prefix `<N>. ` with a concise descriptive title reflecting the core concepts or files discussed.
+- If a session broadens meaningfully, update the session folder title (while keeping the same `<N>` prefix) and reflect the expanded scope in `conversation.md`.
 
 ### C. Chat Continuations
-- If a new conversation is explicitly continued from a previous conversation or chat archive, **do not** create a new detached folder.
-- Continue appending notes and transcripts into the **existing folder** corresponding to that prior chat archive.
-- If the continuation meaningfully broadens the topic scope, adjust the existing folder's name accordingly to maintain an accurate summary.
+- If a conversation is continued, resumed, or revisited, **do not** create a new `<N+1>` folder.
+- Continue updating the **existing session folder** (`doc/prompts/<N>. <Session Title>/` and matching `doc/notes/` folder).
 
 ---
 
@@ -73,16 +73,71 @@ When writing or updating study notes:
 
 ## 4. Conversation Archives & Prompts (`doc/prompts/`)
 
-When archiving conversation transcripts:
+Inside each `doc/prompts/<N>. <Session Title>/` folder, maintain:
 
-1. **Full Archive with Thinking**:
-   - Record user prompts, tool interactions/calls, planner outputs, and agent thinking/reasoning traces in full without truncation.
-   - Preserve chronological progression of how solutions were formulated, analyzed, and refined.
+1. **`transcript_full.jsonl`**:
+   - An exact, unmodified UTF-8 copy of `<appDataDir>/brain/<conversation-id>/.system_generated/logs/transcript_full.jsonl`.
+   - Never truncate, edit, or reformat lines in `transcript_full.jsonl`.
+2. **`conversation.md` (Full Authentic Chat Archive)**:
+   - A complete Markdown rendering that **looks exactly the same as the AI response in the chat interface, alongside the user prompts**.
+   - Structured sequentially by turns (`## Turn <N>`) with:
+     - `### 👤 User`: Verbatim user input and prompt context.
+     - `### 🧠 AI Thinking`: Internal chain-of-thought inside `<details><summary>Click to expand internal reasoning</summary>...</details>`.
+     - `### 🤖 Assistant Response`: The exact, full AI response as rendered in the chat interface (with all markdown headings, explanations, code snippets, mathematical derivations, and citations verbatim).
+   - **No Synthetic Executive Summaries**: Do NOT replace or truncate the chat archive with high-level summaries (such as the legacy `summary.md` format) that omit the actual derivations, code, and explanations provided in the chat.
 
-2. **File Format & Organization**:
-   - Save archives in structured markdown format (e.g., `transcript_part1.md`, `session_<date>.md`).
-   - Clearly delineate:
-     - **User Prompt**
-     - **Agent Internal Reasoning / Thinking** (enclosed in collapsible `<details><summary>Thinking Process</summary>...</details>` blocks or dedicated sections)
-     - **Tool Invocations & Outputs**
-     - **Final Response & Deliverables**: Include the final response (`### AI Response`) verbatim exactly as delivered in the chat (never use placeholders like `*(Refer to output in main chat)*` or truncated summaries).
+### Full Authentic Chat Archive Format (`conversation.md`)
+
+```markdown
+# <N>. <Session Title>
+
+- **Conversation ID**: `<conversation-id>`
+- **Date / Timestamp**: `<YYYY-MM-DDTHH:MM:SS+Offset>`
+- **Model**: `<Model Name>`
+- **Target File(s)**: [`<filename>`](file:///path/to/file)
+
+---
+
+## Turn 1
+
+### 👤 User
+
+<USER_REQUEST>
+<Exact verbatim user prompt text, including any context tags>
+</USER_REQUEST>
+
+### 🧠 AI Thinking
+
+<details>
+<summary>Click to expand internal reasoning</summary>
+
+<Verbatim model chain-of-thought>
+
+</details>
+
+### 🤖 Assistant Response
+
+<The exact, complete AI response as rendered in the chat interface, containing all markdown headings, explanations, mathematical derivations, code blocks, and diagrams verbatim>
+
+---
+
+## Turn 2
+
+### 👤 User
+...
+
+### 🧠 AI Thinking
+...
+
+### 🤖 Assistant Response
+...
+```
+3. **Companion Plans & Walkthroughs (Optional, Fractional Suffixes)**:
+   - If plans or walkthroughs are produced, store them in the same folder as `<N>.1 Implementation Plan - <Plan Title>.md` and `<N>.2 Walkthrough - <Title>.md`.
+
+### Update Cadence (Keeping the Archive Current)
+Because the runtime writes a turn's final `PLANNER_RESPONSE` (final `thinking` and `content`) to `transcript_full.jsonl` after the turn finishes:
+1. **At the start of each turn (or when continuing from a prior `<conversation-id>`):**
+   - Copy `<appDataDir>/brain/<conversation-id>/.system_generated/logs/transcript_full.jsonl` to `doc/prompts/<N>. <Session Title>/transcript_full.jsonl` and regenerate `conversation.md` so the previous turn's finalized `thinking` and `content` are captured verbatim (and sync the prior conversation's folder if continuing).
+2. **Before sending each new final response:**
+   - Re-copy `transcript_full.jsonl`, regenerate `conversation.md` to capture all completed steps of the current turn (new user prompt, tool calls, and intermediate `thinking`), and append the exact final response under `### 🤖 Assistant Response (Pre-Commit)` (noting it will be replaced verbatim from `transcript_full.jsonl` on the next sync).
