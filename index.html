@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Machine Learning Lab — File Index</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #656d76;
+      --accent: #0969da;
+      --accent-soft: #ddf4ff;
+      --highlight-bg: #fff8c5;
+      --highlight-border: #d4a72c;
+      --badge-bg: #eff1f3;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1117;
+        --surface: #161b22;
+        --border: #30363d;
+        --text: #e6edf3;
+        --muted: #8b949e;
+        --accent: #58a6ff;
+        --accent-soft: #1f334d;
+        --highlight-bg: #2e2611;
+        --highlight-border: #9e6a03;
+        --badge-bg: #21262d;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 2rem 1rem 3rem;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 1.5rem;
+    }
+
+    h1 {
+      margin: 0 0 0.25rem;
+      font-size: 1.75rem;
+      font-weight: 600;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin: 1.25rem 0;
+      align-items: center;
+    }
+
+    #search {
+      flex: 1 1 240px;
+      padding: 0.55rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    #search:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .filter-btn {
+      padding: 0.4rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .filter-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .file-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .file-item {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .file-item:last-child {
+      border-bottom: none;
+    }
+
+    .file-item.featured {
+      background: var(--highlight-bg);
+      border-left: 4px solid var(--highlight-border);
+    }
+
+    .file-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.8rem 1rem;
+      color: inherit;
+      text-decoration: none;
+      transition: background 0.12s ease;
+    }
+
+    .file-link:hover {
+      background: var(--accent-soft);
+    }
+
+    .file-main {
+      min-width: 0;
+    }
+
+    .file-name {
+      display: block;
+      font-weight: 500;
+      color: var(--accent);
+      word-break: break-word;
+    }
+
+    .file-item.featured .file-name {
+      font-weight: 600;
+    }
+
+    .file-path {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      word-break: break-all;
+    }
+
+    .badges {
+      display: flex;
+      gap: 0.4rem;
+      flex-shrink: 0;
+      align-items: center;
+    }
+
+    .badge {
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      background: var(--badge-bg);
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .badge.featured-badge {
+      background: var(--highlight-border);
+      color: #ffffff;
+    }
+
+    .empty {
+      display: none;
+      padding: 2rem;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    footer {
+      margin-top: 1.5rem;
+      color: var(--muted);
+      font-size: 0.82rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Machine Learning Lab</h1>
+      <p class="subtitle">UITS &middot; CSE0611432 &middot; Repository File Index</p>
+    </header>
+
+    <div class="controls">
+      <input id="search" type="search" placeholder="Search files by name or path..." aria-label="Search files" />
+      <div class="filters" role="group" aria-label="Filter by category">
+        <button class="filter-btn active" data-category="all">All</button>
+        <button class="filter-btn" data-category="courtesy">Courtesy</button>
+        <button class="filter-btn" data-category="project">Project.ML</button>
+        <button class="filter-btn" data-category="assignment">Assignment</button>
+        <button class="filter-btn" data-category="tasks">Tasks</button>
+        <button class="filter-btn" data-category="docs">Docs</button>
+      </div>
+    </div>
+
+    <ul class="file-list" id="file-list">
+      <!-- Featured / First item -->
+      <li class="file-item featured" data-category="courtesy">
+        <a class="file-link" href="Courtesy/ahammed911khan/Applied%20Machine%20Learning%20Quiz%20Prep%20%E2%80%94%20115%20Practice%20MCQs.html">
+          <div class="file-main">
+            <span class="file-name">Applied Machine Learning Quiz Prep — 115 Practice MCQs</span>
+            <span class="file-path">Courtesy/ahammed911khan/Applied Machine Learning Quiz Prep — 115 Practice MCQs.html</span>
+          </div>
+          <div class="badges">
+            <span class="badge featured-badge">Featured</span>
+            <span class="badge">HTML</span>
+          </div>
+        </a>
+      </li>
+
+      <!-- Project.ML -->
+      <li class="file-item" data-category="project">
+        <a class="file-link" href="Project.ML/notebook/ML-Lab-ProjectNotebook-063-088-093.ipynb">
+          <div class="file-main">
+            <span class="file-name">ML-Lab-ProjectNotebook-063-088-093.ipynb</span>
+            <span class="file-path">Project.ML/notebook/ML-Lab-ProjectNotebook-063-088-093.ipynb</span>
+          </div>
+          <div class="badges"><span class="badge">IPYNB</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="project">
+        <a class="file-link" href="Project.ML/notebook/ML-Lab-ProjectReport-063-088-093.pdf">
+          <div class="file-main">
+            <span class="file-name">ML-Lab-ProjectReport-063-088-093.pdf</span>
+            <span class="file-path">Project.ML/notebook/ML-Lab-ProjectReport-063-088-093.pdf</span>
+          </div>
+          <div class="badges"><span class="badge">PDF</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="project">
+        <a class="file-link" href="Project.ML/notebook/main.tex">
+          <div class="file-main">
+            <span class="file-name">main.tex</span>
+            <span class="file-path">Project.ML/notebook/main.tex</span>
+          </div>
+          <div class="badges"><span class="badge">TEX</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="project">
+        <a class="file-link" href="Project.ML/PresentationAid/ML%20pipeline%20and%20what%20we%20followed.pdf">
+          <div class="file-main">
+            <span class="file-name">ML pipeline and what we followed.pdf</span>
+            <span class="file-path">Project.ML/PresentationAid/ML pipeline and what we followed.pdf</span>
+          </div>
+          <div class="badges"><span class="badge">PDF</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="project">
+        <a class="file-link" href="Project.ML/PresentationAid/viva-ready-guide.pdf">
+          <div class="file-main">
+            <span class="file-name">viva-ready-guide.pdf</span>
+            <span class="file-path">Project.ML/PresentationAid/viva-ready-guide.pdf</span>
+          </div>
+          <div class="badges"><span class="badge">PDF</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="project">
+        <a class="file-link" href="Project.ML/notebook/AI-guide/explanation-goals-scope.pdf">
+          <div class="file-main">
+            <span class="file-name">explanation-goals-scope.pdf</span>
+            <span class="file-path">Project.ML/notebook/AI-guide/explanation-goals-scope.pdf</span>
+          </div>
+          <div class="badges"><span class="badge">PDF</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="project">
+        <a class="file-link" href="Project.ML/notebook/AI-guide/points-to-note.pdf">
+          <div class="file-main">
+            <span class="file-name">points-to-note.pdf</span>
+            <span class="file-path">Project.ML/notebook/AI-guide/points-to-note.pdf</span>
+          </div>
+          <div class="badges"><span class="badge">PDF</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="project">
+        <a class="file-link" href="Project.ML/notebook/AI-guide/recommended-methods-for%20notebook.pdf">
+          <div class="file-main">
+            <span class="file-name">recommended-methods-for notebook.pdf</span>
+            <span class="file-path">Project.ML/notebook/AI-guide/recommended-methods-for notebook.pdf</span>
+          </div>
+          <div class="badges"><span class="badge">PDF</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="project">
+        <a class="file-link" href="Project.ML/notebook/AI-guide/relevant-methods-for%20notebook.pdf">
+          <div class="file-main">
+            <span class="file-name">relevant-methods-for notebook.pdf</span>
+            <span class="file-path">Project.ML/notebook/AI-guide/relevant-methods-for notebook.pdf</span>
+          </div>
+          <div class="badges"><span class="badge">PDF</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="project">
+        <a class="file-link" href="Project.ML/notebook/Reference/air-prediction.ipynb">
+          <div class="file-main">
+            <span class="file-name">air-prediction.ipynb</span>
+            <span class="file-path">Project.ML/notebook/Reference/air-prediction.ipynb</span>
+          </div>
+          <div class="badges"><span class="badge">IPYNB</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="project">
+        <a class="file-link" href="Project.ML/notebook/Reference/proyecto-dm-ml-anal-tica-prescriptiva.ipynb">
+          <div class="file-main">
+            <span class="file-name">proyecto-dm-ml-anal-tica-prescriptiva.ipynb</span>
+            <span class="file-path">Project.ML/notebook/Reference/proyecto-dm-ml-anal-tica-prescriptiva.ipynb</span>
+          </div>
+          <div class="badges"><span class="badge">IPYNB</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="project">
+        <a class="file-link" href="Project.ML/ML%20Lab%20Project%20Domain%20Selection.pdf">
+          <div class="file-main">
+            <span class="file-name">ML Lab Project Domain Selection.pdf</span>
+            <span class="file-path">Project.ML/ML Lab Project Domain Selection.pdf</span>
+          </div>
+          <div class="badges"><span class="badge">PDF</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="project">
+        <a class="file-link" href="Project.ML/URP%20Agri%20Alt.pdf">
+          <div class="file-main">
+            <span class="file-name">URP Agri Alt.pdf</span>
+            <span class="file-path">Project.ML/URP Agri Alt.pdf</span>
+          </div>
+          <div class="badges"><span class="badge">PDF</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="project">
+        <a class="file-link" href="Project.ML/paper/aa227ff266e1b3443586aba464c75d599b74.pdf">
+          <div class="file-main">
+            <span class="file-name">aa227ff266e1b3443586aba464c75d599b74.pdf</span>
+            <span class="file-path">Project.ML/paper/aa227ff266e1b3443586aba464c75d599b74.pdf</span>
+          </div>
+          <div class="badges"><span class="badge">PDF</span></div>
+        </a>
+      </li>
+
+      <!-- Assignment -->
+      <li class="file-item" data-category="assignment">
+        <a class="file-link" href="Assignment/01/0432410005101088.ipynb">
+          <div class="file-main">
+            <span class="file-name">0432410005101088.ipynb</span>
+            <span class="file-path">Assignment/01/0432410005101088.ipynb</span>
+          </div>
+          <div class="badges"><span class="badge">IPYNB</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="assignment">
+        <a class="file-link" href="Assignment/01/0432410005101088.ipynb%20-%20Colab.pdf">
+          <div class="file-main">
+            <span class="file-name">0432410005101088.ipynb - Colab.pdf</span>
+            <span class="file-path">Assignment/01/0432410005101088.ipynb - Colab.pdf</span>
+          </div>
+          <div class="badges"><span class="badge">PDF</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="assignment">
+        <a class="file-link" href="Assignment/02_Tasks_M2/A_2.ipynb">
+          <div class="file-main">
+            <span class="file-name">A_2.ipynb</span>
+            <span class="file-path">Assignment/02_Tasks_M2/A_2.ipynb</span>
+          </div>
+          <div class="badges"><span class="badge">IPYNB</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="assignment">
+        <a class="file-link" href="Assignment/02_Tasks_M2/A_2_096_courtesy%5Bnewnotebook%5D.ipynb">
+          <div class="file-main">
+            <span class="file-name">A_2_096_courtesy[newnotebook].ipynb</span>
+            <span class="file-path">Assignment/02_Tasks_M2/A_2_096_courtesy[newnotebook].ipynb</span>
+          </div>
+          <div class="badges"><span class="badge">IPYNB</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="assignment">
+        <a class="file-link" href="Assignment/02_Tasks_M2/data.csv">
+          <div class="file-main">
+            <span class="file-name">data.csv</span>
+            <span class="file-path">Assignment/02_Tasks_M2/data.csv</span>
+          </div>
+          <div class="badges"><span class="badge">CSV</span></div>
+        </a>
+      </li>
+
+      <!-- Tasks -->
+      <li class="file-item" data-category="tasks">
+        <a class="file-link" href="Tasks/M1/Machine_Learning_Lab_Module_01.ipynb">
+          <div class="file-main">
+            <span class="file-name">Machine_Learning_Lab_Module_01.ipynb</span>
+            <span class="file-path">Tasks/M1/Machine_Learning_Lab_Module_01.ipynb</span>
+          </div>
+          <div class="badges"><span class="badge">IPYNB</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="tasks">
+        <a class="file-link" href="Tasks/M1/Machine_Learning_Lab_Module_01_Structured_Data.pdf">
+          <div class="file-main">
+            <span class="file-name">Machine_Learning_Lab_Module_01_Structured_Data.pdf</span>
+            <span class="file-path">Tasks/M1/Machine_Learning_Lab_Module_01_Structured_Data.pdf</span>
+          </div>
+          <div class="badges"><span class="badge">PDF</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="tasks">
+        <a class="file-link" href="Tasks/M1/BDHS_DDC_2017_2018.xlsx">
+          <div class="file-main">
+            <span class="file-name">BDHS_DDC_2017_2018.xlsx</span>
+            <span class="file-path">Tasks/M1/BDHS_DDC_2017_2018.xlsx</span>
+          </div>
+          <div class="badges"><span class="badge">XLSX</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="tasks">
+        <a class="file-link" href="Tasks/M2/Breast_Cancer_Classification_Lab_Instructions.pdf">
+          <div class="file-main">
+            <span class="file-name">Breast_Cancer_Classification_Lab_Instructions.pdf</span>
+            <span class="file-path">Tasks/M2/Breast_Cancer_Classification_Lab_Instructions.pdf</span>
+          </div>
+          <div class="badges"><span class="badge">PDF</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="tasks">
+        <a class="file-link" href="Tasks/M2/Breast%20Cancer%20Diagnosis....pdf">
+          <div class="file-main">
+            <span class="file-name">Breast Cancer Diagnosis....pdf</span>
+            <span class="file-path">Tasks/M2/Breast Cancer Diagnosis....pdf</span>
+          </div>
+          <div class="badges"><span class="badge">PDF</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="tasks">
+        <a class="file-link" href="Tasks/M2/The%20Three-Question%20Framework%20%5BPaperBreastCancer%5D.pdf">
+          <div class="file-main">
+            <span class="file-name">The Three-Question Framework [PaperBreastCancer].pdf</span>
+            <span class="file-path">Tasks/M2/The Three-Question Framework [PaperBreastCancer].pdf</span>
+          </div>
+          <div class="badges"><span class="badge">PDF</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="tasks">
+        <a class="file-link" href="Tasks/M2/instruction.txt">
+          <div class="file-main">
+            <span class="file-name">instruction.txt</span>
+            <span class="file-path">Tasks/M2/instruction.txt</span>
+          </div>
+          <div class="badges"><span class="badge">TXT</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="tasks">
+        <a class="file-link" href="Tasks/Week_02/2.1%20Data%20Exploration.ipynb">
+          <div class="file-main">
+            <span class="file-name">2.1 Data Exploration.ipynb</span>
+            <span class="file-path">Tasks/Week_02/2.1 Data Exploration.ipynb</span>
+          </div>
+          <div class="badges"><span class="badge">IPYNB</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="tasks">
+        <a class="file-link" href="Tasks/Week_02/2.2%20Data%20Visualization.ipynb">
+          <div class="file-main">
+            <span class="file-name">2.2 Data Visualization.ipynb</span>
+            <span class="file-path">Tasks/Week_02/2.2 Data Visualization.ipynb</span>
+          </div>
+          <div class="badges"><span class="badge">IPYNB</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="tasks">
+        <a class="file-link" href="Tasks/Week_02/titanic.csv">
+          <div class="file-main">
+            <span class="file-name">titanic.csv</span>
+            <span class="file-path">Tasks/Week_02/titanic.csv</span>
+          </div>
+          <div class="badges"><span class="badge">CSV</span></div>
+        </a>
+      </li>
+
+      <!-- Docs -->
+      <li class="file-item" data-category="docs">
+        <a class="file-link" href="doc/notes/01_agent_documentation_protocol/study_notes.md">
+          <div class="file-main">
+            <span class="file-name">01 — Agent Documentation Protocol (Study Notes)</span>
+            <span class="file-path">doc/notes/01_agent_documentation_protocol/study_notes.md</span>
+          </div>
+          <div class="badges"><span class="badge">MD</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="docs">
+        <a class="file-link" href="doc/notes/02_exploratory_data_analysis/study_notes.md">
+          <div class="file-main">
+            <span class="file-name">02 — Exploratory Data Analysis (Study Notes)</span>
+            <span class="file-path">doc/notes/02_exploratory_data_analysis/study_notes.md</span>
+          </div>
+          <div class="badges"><span class="badge">MD</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="docs">
+        <a class="file-link" href="doc/notes/03_geospatial_datasets_and_gis_in_ml/study_notes.md">
+          <div class="file-main">
+            <span class="file-name">03 — Geospatial Datasets and GIS in ML (Study Notes)</span>
+            <span class="file-path">doc/notes/03_geospatial_datasets_and_gis_in_ml/study_notes.md</span>
+          </div>
+          <div class="badges"><span class="badge">MD</span></div>
+        </a>
+      </li>
+      <li class="file-item" data-category="docs">
+        <a class="file-link" href="AGENTS.md">
+          <div class="file-main">
+            <span class="file-name">AGENTS.md</span>
+            <span class="file-path">AGENTS.md</span>
+          </div>
+          <div class="badges"><span class="badge">MD</span></div>
+        </a>
+      </li>
+    </ul>
+
+    <div class="empty" id="empty-state">No files match your search.</div>
+
+    <footer>
+      <span id="count"></span>
+    </footer>
+  </div>
+
+  <script>
+    const searchInput = document.getElementById("search");
+    const filterButtons = document.querySelectorAll(".filter-btn");
+    const items = Array.from(document.querySelectorAll(".file-item"));
+    const emptyState = document.getElementById("empty-state");
+    const countEl = document.getElementById("count");
+
+    let activeCategory = "all";
+
+    function updateList() {
+      const q = searchInput.value.trim().toLowerCase();
+      let visible = 0;
+
+      items.forEach((item) => {
+        const cat = item.dataset.category;
+        const text = item.textContent.toLowerCase();
+        const matchesCat = activeCategory === "all" || cat === activeCategory;
+        const matchesQuery = !q || text.includes(q);
+        const show = matchesCat && matchesQuery;
+        item.style.display = show ? "" : "none";
+        if (show) visible++;
+      });
+
+      emptyState.style.display = visible === 0 ? "block" : "none";
+      countEl.textContent = `Showing ${visible} of ${items.length} listed files`;
+    }
+
+    searchInput.addEventListener("input", updateList);
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        filterButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeCategory = btn.dataset.category;
+        updateList();
+      });
+    });
+
+    updateList();
+  </script>
+</body>
+</html>
